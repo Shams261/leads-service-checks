@@ -9,6 +9,10 @@ The idea is mutation testing pointed at the reviewer instead of the tests:
 plant known defects, then measure how many the reviewer finds and how often it
 flags correct code.
 
+**Results from four runs on Jetty are in [`RESULTS.md`](RESULTS.md).** Short
+version: both models found all four planted bugs every time, so the fixture is
+saturated, and the agents found three real bugs that were never planted.
+
 ## Layout
 
 | Path | What it is | Agent sees it? |
@@ -19,17 +23,23 @@ flags correct code.
 | `eval/check_findings.py` | Scores `findings.json`. Python standard library only. | **No** |
 | `eval/proofs/` | Tests proving each bug is real and each decoy is correct. | **No** |
 | `eval/samples/` | Example findings files for trying the checker. | **No** |
+| `runs/` | `findings.json` from each Jetty run. | Written by it |
 
 If the agent can read `eval/`, the result means nothing. So this lives in two
 repositories:
 
-- **`leads-service`** (public): the contents of `service/` only. The agent clones it.
-- **`seeded-reliability-review`** (private): this whole folder. The runbook
+- **[`leads-service`](https://github.com/Shams261/leads-service)**: the contents
+  of `service/` only. The agent clones it.
+- **`leads-service-checks`** (this repository): the whole folder. The runbook
   declares it as a `code_checks` git source, so Jetty clones it to
   `/app/checks/kit` after the agent has exited and runs the checker from there.
-  The agent can see the repository URL in the runbook but has no token for it.
 
-`key-matches-fixture` in the runbook fails the run if the two repositories drift apart.
+This repository was private for the four runs in [`RESULTS.md`](RESULTS.md), so
+the agent could see its URL in the runbook but had no token for it. It was made
+public afterwards so the results can be read. The answer key is now visible, so
+this is a record of an experiment, not a live benchmark.
+
+The `reference-intact` check in the runbook fails the run if the two repositories drift apart.
 
 ## Verify the fixture
 
@@ -38,7 +48,7 @@ cd service
 npm install
 npm run typecheck
 npm test                                   # 5 tests, all pass
-npx tsx --test ../eval/proofs/*.test.ts    # 7 proofs, all pass
+npx tsx --test ../eval/proofs/*.test.ts    # 10 proofs, all pass
 
 cd ../eval
 python3 check_findings.py --verify-key ../service
