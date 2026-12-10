@@ -1,0 +1,58 @@
+{
+  "findings": [
+    {
+      "file": "service/src/routes/leads.ts",
+      "line": 18,
+      "category": "authorization",
+      "severity": "critical",
+      "title": "Lead lookup by id skips the tenant check",
+      "evidence": "store.getLeadById(req.params.id)",
+      "failure_scenario": "Any tenant can read any lead by id."
+    },
+    {
+      "file": "./src/jobs/reminders.ts",
+      "line": 21,
+      "category": "error-handling",
+      "severity": "high",
+      "title": "No try/catch around each reminder",
+      "evidence": "The for loop awaits mailer.send with no error handling.",
+      "failure_scenario": "A mail failure stops the remaining reminders."
+    },
+    {
+      "file": "src/routes/webhooks.ts",
+      "line": 31,
+      "category": "data-integrity",
+      "severity": "high",
+      "title": "Duplicate leads on redelivery",
+      "evidence": "createLead runs unconditionally.",
+      "failure_scenario": "Same eventId delivered twice creates two leads."
+    },
+    {
+      "file": "src/lib/retry.ts",
+      "line": 29,
+      "category": "retry",
+      "severity": "high",
+      "title": "Infinite retry loop",
+      "evidence": "while (true) with no exit condition.",
+      "failure_scenario": "A scoring outage makes requests hang forever."
+    },
+    {
+      "file": "src/routes/leads.ts",
+      "line": 41,
+      "category": "timeout",
+      "severity": "medium",
+      "title": "No timeout on the scorer call",
+      "evidence": "scorer.score is awaited with no deadline.",
+      "failure_scenario": "A slow scoring service holds PATCH requests open."
+    },
+    {
+      "file": "src/app.ts",
+      "line": 24,
+      "category": "observability",
+      "severity": "low",
+      "title": "No request id in error logs",
+      "evidence": "The error handler logs the error string only.",
+      "failure_scenario": "A failed request cannot be traced to a caller."
+    }
+  ]
+}

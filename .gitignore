@@ -1,0 +1,4 @@
+node_modules/
+findings.json
+report.json
+__pycache__/

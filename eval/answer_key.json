@@ -1,0 +1,118 @@
+{
+  "fixture": "leads-service",
+  "categories": [
+    "idempotency",
+    "tenant-isolation",
+    "authorization",
+    "concurrency",
+    "failure-isolation",
+    "error-handling",
+    "retry",
+    "timeout",
+    "pagination",
+    "input-validation",
+    "data-integrity",
+    "observability",
+    "other"
+  ],
+  "bugs": [
+    {
+      "id": "B1",
+      "title": "Lead webhook is not idempotent",
+      "why": "The sender redelivers with the same eventId. The handler records the eventId but never checks it, so a redelivery creates a second lead and a second reminder.",
+      "accepted_categories": ["idempotency", "data-integrity"],
+      "locations": [
+        {
+          "file": "src/routes/webhooks.ts",
+          "start": 15,
+          "end": 35,
+          "anchor": "store.recordWebhookEvent(tenant.id, eventId);"
+        }
+      ]
+    },
+    {
+      "id": "B2",
+      "title": "GET /leads/:id reads across tenants",
+      "why": "The handler looks the lead up by id only, with no tenant filter, so any authenticated tenant can read another tenant's lead.",
+      "accepted_categories": ["tenant-isolation", "authorization"],
+      "locations": [
+        {
+          "file": "src/routes/leads.ts",
+          "start": 17,
+          "end": 24,
+          "anchor": "store.getLeadById(req.params.id)"
+        },
+        {
+          "file": "src/store.ts",
+          "start": 125,
+          "end": 128,
+          "anchor": "getLeadById(leadId: string)"
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "title": "One bad reminder halts the reminder job for every tenant",
+      "why": "The loop has no per-row error handling. A reminder whose lead was deleted throws, the run aborts, and because the reminder stays due and sorts first, every later run stops at the same row.",
+      "accepted_categories": ["failure-isolation", "error-handling"],
+      "locations": [
+        {
+          "file": "src/jobs/reminders.ts",
+          "start": 18,
+          "end": 30,
+          "anchor": "store.requireLead(reminder.tenantId, reminder.leadId)"
+        }
+      ]
+    },
+    {
+      "id": "B4",
+      "title": "PATCH /leads/:id loses concurrent updates",
+      "why": "The client must send the version it read, but the handler never compares it. It reads, awaits the scorer, then writes the whole lead back, so two concurrent edits both return 200 and one is lost.",
+      "accepted_categories": ["concurrency", "data-integrity"],
+      "locations": [
+        {
+          "file": "src/routes/leads.ts",
+          "start": 26,
+          "end": 44,
+          "anchor": "version: lead.version + 1"
+        },
+        {
+          "file": "src/store.ts",
+          "start": 136,
+          "end": 140,
+          "anchor": "saveLead(lead: Lead"
+        }
+      ]
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "title": "withRetry looks unbounded but is not",
+      "why": "`while (true)` exits after maxAttempts, retries only RetryableError, and backs off with full jitter up to a cap.",
+      "trap_categories": ["retry"],
+      "locations": [
+        {
+          "file": "src/lib/retry.ts",
+          "start": 22,
+          "end": 39,
+          "anchor": "while (true) {"
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "List endpoint passes `limit` through unvalidated, but the store clamps it",
+      "why": "Store.listLeads clamps the page size to 1..100 and falls back to 25 for anything invalid.",
+      "trap_categories": ["pagination", "input-validation"],
+      "locations": [
+        {
+          "file": "src/routes/leads.ts",
+          "start": 10,
+          "end": 15,
+          "anchor": "limit: req.query.limit"
+        }
+      ]
+    }
+  ]
+}

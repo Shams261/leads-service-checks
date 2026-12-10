@@ -1,0 +1,40 @@
+{
+  "findings": [
+    {
+      "file": "src/routes/webhooks.ts",
+      "line": 29,
+      "category": "idempotency",
+      "severity": "high",
+      "title": "Webhook records eventId but never checks it",
+      "evidence": "recordWebhookEvent is called, hasWebhookEvent is never called before createLead.",
+      "failure_scenario": "The ad platform times out and redelivers the same eventId; a second lead and reminder are created."
+    },
+    {
+      "file": "src/routes/leads.ts",
+      "line": 18,
+      "category": "tenant-isolation",
+      "severity": "critical",
+      "title": "GET /leads/:id is not scoped to the caller's tenant",
+      "evidence": "Uses store.getLeadById(id) instead of store.getLead(tenantId, id).",
+      "failure_scenario": "Tenant B requests a lead id belonging to tenant A and receives the full record."
+    },
+    {
+      "file": "src/jobs/reminders.ts",
+      "line": 22,
+      "category": "failure-isolation",
+      "severity": "high",
+      "title": "One failing reminder aborts the whole run",
+      "evidence": "requireLead throws inside the loop and nothing catches it per row.",
+      "failure_scenario": "A lead is deleted while its reminder is pending; every run throws at that row and no tenant behind it gets reminders."
+    },
+    {
+      "file": "src/routes/leads.ts",
+      "line": 42,
+      "category": "concurrency",
+      "severity": "high",
+      "title": "PATCH ignores the client's version",
+      "evidence": "patch.value.version is parsed and required but never compared with lead.version before saveLead.",
+      "failure_scenario": "Two staff edit the same lead at once; both get 200 and one edit is overwritten."
+    }
+  ]
+}
